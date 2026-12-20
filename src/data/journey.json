@@ -1,0 +1,70 @@
+{
+  "id": "daily-reset",
+  "title": "A moment for you",
+  "startStepId": "check-in",
+  "steps": [
+    {
+      "id": "check-in",
+      "type": "choice",
+      "eyebrow": "CHECK IN",
+      "prompt": "How are you feeling right now?",
+      "helper": "There’s no right answer. Just notice what’s here.",
+      "answerKey": "feeling",
+      "options": [
+        { "value": "good", "label": "Pretty good", "nextStepId": "reflection" },
+        { "value": "stuck", "label": "A little stuck", "nextStepId": "reflection" },
+        { "value": "overwhelmed", "label": "Overwhelmed", "nextStepId": "reflection" }
+      ]
+    },
+    {
+      "id": "reflection",
+      "type": "text",
+      "eyebrow": "MAKE SPACE",
+      "prompt": "What is taking up most of your mental space today?",
+      "helper": "A few words are enough. You can also keep this private by leaving it blank.",
+      "answerKey": "reflection",
+      "placeholder": "I’ve been thinking about…",
+      "nextStepId": "goal"
+    },
+    {
+      "id": "reset",
+      "type": "exercise",
+      "eyebrow": "A SMALL RESET",
+      "prompt": "Let’s make a little room to breathe.",
+      "helper": "Take this at your own pace. There’s nothing to get perfect.",
+      "items": [
+        "Put both feet on the floor.",
+        "Take three slow breaths.",
+        "Identify one thing that can wait until later."
+      ],
+      "nextStepId": "goal"
+    },
+    {
+      "id": "goal",
+      "type": "text",
+      "eyebrow": "CHOOSE A FOCUS",
+      "prompt": "What is one small thing you would like to make progress on today?",
+      "helper": "Keep it kind and realistic.",
+      "answerKey": "goal",
+      "placeholder": "Today, I’d like to…",
+      "nextStepId": "action"
+    },
+    {
+      "id": "action",
+      "type": "text",
+      "eyebrow": "MAKE IT REAL",
+      "prompt": "What is the smallest action you can take in the next 24 hours?",
+      "helper": "Think of something you could start in five minutes.",
+      "answerKey": "action",
+      "placeholder": "One small step is…",
+      "nextStepId": null
+    }
+  ],
+  "branches": [
+    {
+      "when": { "answerKey": "feeling", "equals": "overwhelmed" },
+      "fromStepId": "reflection",
+      "nextStepId": "reset"
+    }
+  ]
+}
