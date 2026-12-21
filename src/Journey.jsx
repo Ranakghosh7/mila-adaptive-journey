@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { findStep, resolveNextStep, validateAnswer } from './lib/journey.js';
+import { findStep, getPermittedNextStepIds, resolveNextStep, validateAnswer } from './lib/journey.js';
 
 export default function Journey({ config }) {
   const [stepId, setStepId] = useState(config.startStepId);
   const [answers, setAnswers] = useState({});
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
+  const [recommendationStatus, setRecommendationStatus] = useState(null);
   const step = findStep(config, stepId);
   const progress = useMemo(() => {
     const journeySteps = config.steps.filter((item) => item.type !== 'exercise');
@@ -28,7 +29,7 @@ export default function Journey({ config }) {
     setError('');
   }
 
-  function submitAnswer(value) {
+  async function submitAnswer(value) {
     if (!step || !validateAnswer(step, value)) {
       setError(step?.type === 'choice' ? 'Please choose an option to continue.' : 'Add a few words before continuing.');
       return;
@@ -37,7 +38,24 @@ export default function Journey({ config }) {
     setAnswers(nextAnswers);
     const result = resolveNextStep(config, step.id, nextAnswers);
     if (result.error) setError(`${result.error}. Please restart to continue.`);
-    else continueTo(result.stepId, nextAnswers);
+    else if (step.id === 'reflection') {
+      setRecommendationStatus({ state: 'analysing' });
+      try {
+        const response = await fetch('/api/recommend-next-step', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mood: nextAnswers.feeling, reflection: value, currentStepId: step.id,
+            permittedStepIds: getPermittedNextStepIds(config, step.id) }),
+        });
+        if (!response.ok) throw new Error('Unavailable');
+        const recommendation = await response.json();
+        if (!getPermittedNextStepIds(config, step.id).includes(recommendation.nextStepId) || typeof recommendation.reason !== 'string') throw new Error('Invalid');
+        setRecommendationStatus({ state: 'recommended', reason: recommendation.reason });
+        continueTo(recommendation.nextStepId, nextAnswers);
+      } catch {
+        setRecommendationStatus({ state: 'fallback' });
+        continueTo(result.stepId, nextAnswers);
+      }
+    } else continueTo(result.stepId, nextAnswers);
   }
 
   function restart() {
@@ -45,6 +63,7 @@ export default function Journey({ config }) {
     setDraft('');
     setError('');
     setStepId(config.startStepId);
+    setRecommendationStatus(null);
   }
 
   return (
@@ -57,6 +76,9 @@ export default function Journey({ config }) {
       </header>
 
       <section className="journey-wrap" aria-live="polite">
+        {recommendationStatus?.state === 'analysing' && <p className="ai-status" role="status">Analysing your reflection…</p>}
+        {recommendationStatus?.state === 'recommended' && <aside className="ai-status"><strong>AI recommendation</strong><br /><span>Why this step was suggested: {recommendationStatus.reason}</span></aside>}
+        {recommendationStatus?.state === 'fallback' && <p className="ai-status" role="status">Rule-based fallback: the usual journey route is being used because AI is unavailable.</p>}
         {step ? (
           <article className="journey-card" key={step.id}>
             <div className="progress-row"><span>{step.eyebrow}</span><span>{Math.round(progress * 100)}%</span></div>

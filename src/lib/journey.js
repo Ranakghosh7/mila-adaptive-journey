@@ -21,6 +21,15 @@ export function resolveNextStep(journey, currentStepId, answers) {
   return { stepId: nextStepId, error: null };
 }
 
+/** Return configured destinations from a step, including branch and choice routes. */
+export function getPermittedNextStepIds(journey, currentStepId) {
+  const step = findStep(journey, currentStepId);
+  if (!step) return [];
+  const ids = [step.nextStepId, ...(step.options ?? []).map((option) => option.nextStepId),
+    ...(journey.branches ?? []).filter((branch) => branch.fromStepId === currentStepId).map((branch) => branch.nextStepId)];
+  return [...new Set(ids.filter((id) => typeof id === 'string' && findStep(journey, id)))];
+}
+
 export function validateAnswer(step, value) {
   if (step.type === 'choice') return step.options.some((option) => option.value === value);
   if (step.type === 'text') return typeof value === 'string' && value.trim().length > 0;
